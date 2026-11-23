@@ -1,4 +1,4 @@
-PBS maintenance 0.0.7 — command reference
+PBS maintenance 0.0.9 — command reference
 
 All operational options are configured in ../config.toml. Each has an explanatory
 comment there; README.md documents behavior, defaults, examples and dependencies.
@@ -40,10 +40,25 @@ Create local config when missing:
   test -e config.toml || cp config-example.toml config.toml
     Copy the commented example without replacing an existing local config.
 
-Git ignores config*.* except config-example.toml. For a previously tracked config:
+Git ignores config* except config-example.toml. For a previously tracked config:
   git rm --cached -- config.toml
     Remove the file from the Git index only; retain it locally. Does not erase history.
 
 Installation layout:
   Keep the pbs_maintenance/ package beside the original launcher.
   Modules are imported automatically; invoke the launcher with the commands above.
+
+Optional live preview:
+  Set [live] enabled=true in TOML; use [mqtt] connection settings.
+  Set live.refresh_seconds for heartbeat/observed-byte sampling (default 5).
+  Live reporting never runs in dry-run and adds no operational CLI overrides.
+  Paste ../live-preview-card.yaml into a Home Assistant Manual dashboard card.
+  Read ../PBS_OUTPUT_REFERENCE.md for supported counters and rate limitations.
+
+Internal worker (normally invoked by the app):
+  python3 -B -m pbs_maintenance.mqtt --publish-batch
+    Read a JSON request from stdin; publish a live batch only; never run PBS.
+  python3 -B -m pbs_maintenance.mqtt --help
+    Explain the worker's internal flag.
+  python3 -B -m pbs_maintenance.mqtt --version
+    Print the application version without reading stdin or publishing.

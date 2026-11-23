@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 
-from . import __version__, logging_config, mail, mqtt, settings
+from . import __version__, logging_config, mail, mqtt, settings, live
 
 
 @dataclass
@@ -35,7 +35,7 @@ def tail_text(s: str, max_chars: int) -> str:
     return s[-max_chars:]
 
 
-def _reader_thread(stream, sink_lines: List[str], *, to_stderr: bool, logger: logging.Logger) -> None:
+def _reader_thread(stream, sink_lines: List[str], *, to_stderr: bool, logger: logging.Logger, on_line=None) -> None:
     """
     Read lines from a stream, append to sink_lines, and print live.
     """
@@ -45,6 +45,11 @@ def _reader_thread(stream, sink_lines: List[str], *, to_stderr: bool, logger: lo
                 break
             line = line.rstrip("\n")
             sink_lines.append(line)
+            if on_line is not None:
+                try:
+                    on_line(line, to_stderr=to_stderr)
+                except Exception as exc:
+                    logger.warning("Live output observer failed (%s); command capture continues.", type(exc).__name__)
             if to_stderr:
                 print(line, file=sys.stderr)
             else:
@@ -61,7 +66,7 @@ def _reader_thread(stream, sink_lines: List[str], *, to_stderr: bool, logger: lo
             pass
 
 
-def run_cmd_stream(argv: List[str], *, env: Optional[dict], logger: logging.Logger) -> CmdResult:
+def run_cmd_stream(argv: List[str], *, env: Optional[dict], logger: logging.Logger, on_line=None) -> CmdResult:
     """
     Run a command and stream stdout/stderr live to terminal while capturing output.
     Uses threads to avoid deadlocks from pipe buffering.
@@ -87,13 +92,13 @@ def run_cmd_stream(argv: List[str], *, env: Optional[dict], logger: logging.Logg
     t_out = threading.Thread(
         target=_reader_thread,
         args=(proc.stdout, stdout_lines),
-        kwargs={"to_stderr": False, "logger": logger},
+        kwargs={"to_stderr": False, "logger": logger, "on_line": on_line},
         daemon=True,
     )
     t_err = threading.Thread(
         target=_reader_thread,
         args=(proc.stderr, stderr_lines),
-        kwargs={"to_stderr": True, "logger": logger},
+        kwargs={"to_stderr": True, "logger": logger, "on_line": on_line},
         daemon=True,
     )
 
@@ -221,6 +226,27 @@ def send_notifications(config: Dict[str, Any], payload: Dict[str, Any], logger: 
 
 
 def run_workflow(config: Dict[str, Any], args: argparse.Namespace, logger: logging.Logger) -> int:
+    """Own optional reporting lifecycle without changing the existing maintenance result."""
+    reporter = None
+    if config["live"]["enabled"] and not config["dry_run"]["enabled"]:
+        try:
+            reporter = live.LiveReporter(config, logger)
+            live.report_call(reporter, "start")
+        except Exception as exc:
+            logger.warning("Cannot initialize live preview (%s); maintenance continues.", type(exc).__name__)
+    try:
+        code = _run_workflow(config, args, logger, reporter)
+    except KeyboardInterrupt:
+        live.report_call(reporter, "finish", 130, "Interrupted; check PBS task status before retrying.")
+        raise
+    except BaseException:
+        live.report_call(reporter, "finish", 1, "Workflow terminated unexpectedly; inspect local logs and PBS task status.")
+        raise
+    live.report_call(reporter, "finish", code, "Maintenance or final notification failed; inspect local logs." if code else "")
+    return code
+
+
+def _run_workflow(config: Dict[str, Any], args: argparse.Namespace, logger: logging.Logger, reporter=None) -> int:
     """Run or preview the validated plan, retaining the original failure-stop semantics."""
     steps = config["steps"]
     commands = build_commands(args, steps)
@@ -234,11 +260,14 @@ def run_workflow(config: Dict[str, Any], args: argparse.Namespace, logger: loggi
         logger.info("Dry run: no PBS commands executed. Notification opt-ins: %s", settings.notification_channels(config, payload["event"]))
         return 0 if send_notifications(config, payload, logger) else 1
     for step, argv in commands:
+        live.report_call(reporter, "begin_step", step)
         try:
-            result = run_cmd_stream(argv, env=os.environ.copy(), logger=logger)
+            observer = {"on_line": reporter.on_line} if reporter is not None else {}
+            result = run_cmd_stream(argv, env=os.environ.copy(), logger=logger, **observer)
         except OSError as exc:
             logger.error("Could not start %s (%s).", step, type(exc).__name__)
             result = CmdResult(argv, 127, "", f"Could not start command ({type(exc).__name__}).")
+        live.report_call(reporter, "end_step", step, result.returncode)
         if result.returncode != 0:
             logger.error("Maintenance failed at %s (rc=%s); later steps skipped.", step, result.returncode)
             payload.update(event="pbs_maintenance_failed", failed_step=step, returncode=result.returncode,

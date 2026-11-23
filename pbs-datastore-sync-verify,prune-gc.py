@@ -51,6 +51,7 @@ def main() -> int:
             logger.debug("Configuration loaded from %s; selected steps: %s", cli.config, config["steps"])
             args = settings.config_to_args(config)
             settings.validate_config(config, args)
+            config["_config_path"] = str(cli.config.expanduser().resolve())
             if not config["dry_run"]["enabled"] and shutil.which("proxmox-backup-manager") is None:
                 raise ValueError("proxmox-backup-manager is not in PATH; real runs require the PBS host.")
         except ValueError as exc:

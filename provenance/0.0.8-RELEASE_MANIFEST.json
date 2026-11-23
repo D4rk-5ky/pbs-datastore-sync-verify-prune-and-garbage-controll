@@ -1,0 +1,287 @@
+{
+  "version": "0.0.8",
+  "source_version": "0.0.7",
+  "source_archive": "pbs-datastore-sync-verify-prune-and-garbage-controll-main.zip",
+  "source_sha256": "f534179150193f3a846e47071a02bfd77efa431464a9271cf0d9e642ffb84d1f",
+  "baseline_note": "The actual supplied ZIP is authoritative. Its stored manifest is historical, incomplete and inconsistent; its exact bytes are preserved in provenance/.",
+  "original_files": [
+    {
+      "path": ".gitignore",
+      "source_size": 52,
+      "source_sha256": "38da418c884c6ec26b7ee1ae3cf31c8de479c5a47685532abaaf10a3667dcd7c",
+      "release_size": 132,
+      "release_sha256": "d5fc85323f917291ab7b6a282cad3573500cc97cf9f1f856ae068030c0dde603",
+      "status": "modified"
+    },
+    {
+      "path": "README.md",
+      "source_size": 24682,
+      "source_sha256": "8510fb689eaf4c41e032ee0e83def27098905615d025036dcd2a98481c3a9495",
+      "release_size": 24402,
+      "release_sha256": "ec863131113fa103349f04be1d3627fb66b5b2f9d88aa077e66c18debb3ce838",
+      "status": "modified"
+    },
+    {
+      "path": "RELEASE_MANIFEST.json",
+      "source_size": 11395,
+      "source_sha256": "c4bba949f7342137cb1a701d0bc822165a31645de65805b359a790457b679fc3",
+      "release_size": null,
+      "release_sha256": null,
+      "status": "regenerated-manifest",
+      "preserved_original_copy": "provenance/0.0.7-RELEASE_MANIFEST.json"
+    },
+    {
+      "path": "VERIFICATION.md",
+      "source_size": 2833,
+      "source_sha256": "fea013a430ddd64298f05d86da7db2b2b6fc9a9919206a89c56d7d8996480a9c",
+      "release_size": 4112,
+      "release_sha256": "cb8fc4f9304236a9efc7315be8f09b47cc6bef338b6a69749505021cf5da03b1",
+      "status": "modified"
+    },
+    {
+      "path": "VERSION",
+      "source_size": 6,
+      "source_sha256": "fc5ee663ec9085c4d4fdc11401a3b21dd931a3fa33e335df4fc0ff61870bfaa0",
+      "release_size": 6,
+      "release_sha256": "7105589d4dbff8c4bfb35a52b415c9157683ff001725ac002ceb245a53590fd9",
+      "status": "modified"
+    },
+    {
+      "path": "VERSIONING.md",
+      "source_size": 13848,
+      "source_sha256": "52a35c1a15ca075f4176f5e2d84244d4e78d62f7bcb73971b9f675183fab2546",
+      "release_size": 16163,
+      "release_sha256": "c05f6b081c65ec6ea70e06d1e5230994b3c38d5448af20a08dfa1c05d6b9614f",
+      "status": "modified"
+    },
+    {
+      "path": "commented_code_map.md",
+      "source_size": 16359,
+      "source_sha256": "319977cc66764a7fda942a3599627c92fbab03e00d4465769815224488ff87ec",
+      "release_size": 19515,
+      "release_sha256": "48e2c43091a8b81470394a6049ea8174a2325d992b109b516437ce693e33c4e7",
+      "status": "modified"
+    },
+    {
+      "path": "config-example.toml",
+      "source_size": 7835,
+      "source_sha256": "4f7eb59c9dc60cb0fb6c22f1b55a449075b6014c26245d8d8ceeef403f2ae050",
+      "release_size": 7835,
+      "release_sha256": "b992a19f5ad372457ba6105e777927e3bc2aedb9f25dc064ead537d12e88bcf5",
+      "status": "modified"
+    },
+    {
+      "path": "examples/cli-options.txt",
+      "source_size": 2604,
+      "source_sha256": "df23f2c202c20cde2e13d1bfc405493fcdf64268129b0b870cd98cc2b70abb47",
+      "release_size": 2602,
+      "release_sha256": "89388e1232ad9fddc57373423852153005940192187a4856a692b8a09e245947",
+      "status": "modified"
+    },
+    {
+      "path": "ha-automation-example.yaml",
+      "source_size": 13206,
+      "source_sha256": "c13771ddec162c27b86f68d4a16e27c1abb9867d2b03ea5ee3f06d25d78c11b9",
+      "release_size": 13206,
+      "release_sha256": "6d5733d2fccd6cdfdccf0b9fda712883aa0237772e9fa9c6d646d37da027e577",
+      "status": "modified"
+    },
+    {
+      "path": "pbs-datastore-sync-verify,prune-gc.py",
+      "source_size": 2700,
+      "source_sha256": "ad817e0b368b2aef2ac70da761abfcbdb9b299a130a933e33416c139b6db6da3",
+      "release_size": 2700,
+      "release_sha256": "ad817e0b368b2aef2ac70da761abfcbdb9b299a130a933e33416c139b6db6da3",
+      "status": "unchanged"
+    },
+    {
+      "path": "pbs_maintenance/__init__.py",
+      "source_size": 246,
+      "source_sha256": "f53cf8e1414f971438630e11e902e56bb0e4858c5ab2a1858360e280d43e5f86",
+      "release_size": 246,
+      "release_sha256": "d472a8d8dd03e9f3054eb6480e738881901de69634a64dd53321ea90344c0fdc",
+      "status": "modified"
+    },
+    {
+      "path": "pbs_maintenance/logging_config.py",
+      "source_size": 2923,
+      "source_sha256": "acaabedcb905c6ce7272073e2fcb724758db6912dd49cbac225838d6fef5d615",
+      "release_size": 2923,
+      "release_sha256": "acaabedcb905c6ce7272073e2fcb724758db6912dd49cbac225838d6fef5d615",
+      "status": "unchanged"
+    },
+    {
+      "path": "pbs_maintenance/mail.py",
+      "source_size": 2328,
+      "source_sha256": "83e857a3ef2426775dae40d2baae5a3ad55cbe117a9be4334de8b6f54c0c61da",
+      "release_size": 2328,
+      "release_sha256": "83e857a3ef2426775dae40d2baae5a3ad55cbe117a9be4334de8b6f54c0c61da",
+      "status": "unchanged"
+    },
+    {
+      "path": "pbs_maintenance/maintenance.py",
+      "source_size": 10061,
+      "source_sha256": "d1f8edaf8cd91d11e5a71b40862f1a09fadeb9065aa85620b06f51d3ae3b9035",
+      "release_size": 10061,
+      "release_sha256": "d1f8edaf8cd91d11e5a71b40862f1a09fadeb9065aa85620b06f51d3ae3b9035",
+      "status": "unchanged"
+    },
+    {
+      "path": "pbs_maintenance/mqtt.py",
+      "source_size": 2930,
+      "source_sha256": "43155467004828e9e6750fc07ebc76f5c0750055f47d0788a10b507888d78760",
+      "release_size": 2930,
+      "release_sha256": "43155467004828e9e6750fc07ebc76f5c0750055f47d0788a10b507888d78760",
+      "status": "unchanged"
+    },
+    {
+      "path": "pbs_maintenance/settings.py",
+      "source_size": 8142,
+      "source_sha256": "33a666c7e76b5882d78bf729828c415b6cabb70d1be63847547349c3f6ed99a4",
+      "release_size": 8142,
+      "release_sha256": "33a666c7e76b5882d78bf729828c415b6cabb70d1be63847547349c3f6ed99a4",
+      "status": "unchanged"
+    },
+    {
+      "path": "requirements.txt",
+      "source_size": 55,
+      "source_sha256": "c97368f7d2ea08b0dd148971700eb468cd9cb094bde804b94c9b2c9a15a0fc97",
+      "release_size": 55,
+      "release_sha256": "c97368f7d2ea08b0dd148971700eb468cd9cb094bde804b94c9b2c9a15a0fc97",
+      "status": "unchanged"
+    },
+    {
+      "path": "tests/test_maintenance.py",
+      "source_size": 29058,
+      "source_sha256": "6374e7e094ae93bdfc773659894a8c5b6435abbb451edfa7f6888f3a4790aa65",
+      "release_size": 29058,
+      "release_sha256": "d4dab2fcf348b9c960c55f42eb929d667a2915bd1aa1da049e644446ae47b4c6",
+      "status": "modified"
+    }
+  ],
+  "original_directories": [
+    "examples",
+    "pbs_maintenance",
+    "tests"
+  ],
+  "missing_original_files": [],
+  "missing_original_directories": [],
+  "added_files": [
+    "config.toml",
+    "provenance/0.0.7-RELEASE_MANIFEST.json"
+  ],
+  "release_directories": [
+    "examples",
+    "pbs_maintenance",
+    "provenance",
+    "tests"
+  ],
+  "release_files": [
+    {
+      "path": ".gitignore",
+      "size": 132,
+      "sha256": "d5fc85323f917291ab7b6a282cad3573500cc97cf9f1f856ae068030c0dde603"
+    },
+    {
+      "path": "README.md",
+      "size": 24402,
+      "sha256": "ec863131113fa103349f04be1d3627fb66b5b2f9d88aa077e66c18debb3ce838"
+    },
+    {
+      "path": "RELEASE_MANIFEST.json",
+      "size": null,
+      "sha256": null
+    },
+    {
+      "path": "VERIFICATION.md",
+      "size": 4112,
+      "sha256": "cb8fc4f9304236a9efc7315be8f09b47cc6bef338b6a69749505021cf5da03b1"
+    },
+    {
+      "path": "VERSION",
+      "size": 6,
+      "sha256": "7105589d4dbff8c4bfb35a52b415c9157683ff001725ac002ceb245a53590fd9"
+    },
+    {
+      "path": "VERSIONING.md",
+      "size": 16163,
+      "sha256": "c05f6b081c65ec6ea70e06d1e5230994b3c38d5448af20a08dfa1c05d6b9614f"
+    },
+    {
+      "path": "commented_code_map.md",
+      "size": 19515,
+      "sha256": "48e2c43091a8b81470394a6049ea8174a2325d992b109b516437ce693e33c4e7"
+    },
+    {
+      "path": "config-example.toml",
+      "size": 7835,
+      "sha256": "b992a19f5ad372457ba6105e777927e3bc2aedb9f25dc064ead537d12e88bcf5"
+    },
+    {
+      "path": "config.toml",
+      "size": 7758,
+      "sha256": "121abdeb77507d92dbf3788de49995ca3c54bf04e70799240e801f2e0e5a9a4d"
+    },
+    {
+      "path": "examples/cli-options.txt",
+      "size": 2602,
+      "sha256": "89388e1232ad9fddc57373423852153005940192187a4856a692b8a09e245947"
+    },
+    {
+      "path": "ha-automation-example.yaml",
+      "size": 13206,
+      "sha256": "6d5733d2fccd6cdfdccf0b9fda712883aa0237772e9fa9c6d646d37da027e577"
+    },
+    {
+      "path": "pbs-datastore-sync-verify,prune-gc.py",
+      "size": 2700,
+      "sha256": "ad817e0b368b2aef2ac70da761abfcbdb9b299a130a933e33416c139b6db6da3"
+    },
+    {
+      "path": "pbs_maintenance/__init__.py",
+      "size": 246,
+      "sha256": "d472a8d8dd03e9f3054eb6480e738881901de69634a64dd53321ea90344c0fdc"
+    },
+    {
+      "path": "pbs_maintenance/logging_config.py",
+      "size": 2923,
+      "sha256": "acaabedcb905c6ce7272073e2fcb724758db6912dd49cbac225838d6fef5d615"
+    },
+    {
+      "path": "pbs_maintenance/mail.py",
+      "size": 2328,
+      "sha256": "83e857a3ef2426775dae40d2baae5a3ad55cbe117a9be4334de8b6f54c0c61da"
+    },
+    {
+      "path": "pbs_maintenance/maintenance.py",
+      "size": 10061,
+      "sha256": "d1f8edaf8cd91d11e5a71b40862f1a09fadeb9065aa85620b06f51d3ae3b9035"
+    },
+    {
+      "path": "pbs_maintenance/mqtt.py",
+      "size": 2930,
+      "sha256": "43155467004828e9e6750fc07ebc76f5c0750055f47d0788a10b507888d78760"
+    },
+    {
+      "path": "pbs_maintenance/settings.py",
+      "size": 8142,
+      "sha256": "33a666c7e76b5882d78bf729828c415b6cabb70d1be63847547349c3f6ed99a4"
+    },
+    {
+      "path": "provenance/0.0.7-RELEASE_MANIFEST.json",
+      "size": 11395,
+      "sha256": "c4bba949f7342137cb1a701d0bc822165a31645de65805b359a790457b679fc3"
+    },
+    {
+      "path": "requirements.txt",
+      "size": 55,
+      "sha256": "c97368f7d2ea08b0dd148971700eb468cd9cb094bde804b94c9b2c9a15a0fc97"
+    },
+    {
+      "path": "tests/test_maintenance.py",
+      "size": 29058,
+      "sha256": "d4dab2fcf348b9c960c55f42eb929d667a2915bd1aa1da049e644446ae47b4c6"
+    }
+  ],
+  "manifest_note": "The manifest entry has null size/hash to avoid self-reference. The external ZIP SHA-256 covers every packaged byte, including this manifest."
+}

@@ -258,7 +258,7 @@ class MaintenanceTests(unittest.TestCase):
             ('--help', ('-c, --config PATH', 'operational settings are not CLI flags',
                         'relative paths resolve from the current working directory',
                         'Logs still go beside the launcher')),
-            ('--version', ('0.0.7',)),
+            ('--version', ('0.0.9',)),
         ]
         for flag, expected_texts in cases:
             with self.subTest(flag=flag), patch.object(sys, 'argv', [str(SCRIPT), flag]), \

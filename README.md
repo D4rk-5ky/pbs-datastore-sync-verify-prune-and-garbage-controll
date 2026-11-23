@@ -1,6 +1,6 @@
 # PBS datastore maintenance
 
-Version **0.0.7**. Configure PBS sync, verification, pruning and garbage collection in `config.toml`; run the Python script without operational flags. Each run writes local logs. MQTT and local sendmail/Postfix can report outcomes, including explicitly requested dry-run notifications. Real-run success notifications are opt-in and default off; enabled channels still report failures.
+Version **0.0.9**. Configure PBS sync, verification, pruning and garbage collection in `config.toml`; run the Python script without operational flags. Each run writes local logs. MQTT and local sendmail/Postfix can report outcomes, including explicitly requested dry-run notifications. Real-run success notifications are opt-in and default off; enabled channels still report failures. An optional MQTT/Home Assistant live dashboard reports enabled-job completion and parses available PBS progress while each command runs.
 
 ## ⚠️ Disclaimer / Liability
 
@@ -63,9 +63,9 @@ The default config and log folder are located beside the **resolved script file*
 
 ## Git configuration files
 
-`.gitignore` ignores `config*.*` files at any directory level, with an exception for **`config-example.toml`** so the complete commented defaults remain available in Git. Store your local settings and credentials in `config.toml`; keep the example free of real credentials.
+`.gitignore` ignores names matching `config*` at any directory level, with an exception for **`config-example.toml`** so the complete commented defaults remain available in Git. Store your local settings and credentials in `config.toml`; keep the example free of real credentials.
 
-The release ZIP still includes the original `config.toml` with blank site-specific values. A Git checkout can use the copy command above to create its ignored local config from the example. The application continues to load `config.toml` by default.
+The release ZIP includes a `config.toml` with blank site-specific values and the same safe defaults as `config-example.toml`. A Git checkout can use the copy command above to create its ignored local config from the example. The application continues to load `config.toml` by default.
 
 Ignore rules do not affect files already tracked by Git. If your repository already tracks `config.toml`, run `git rm --cached -- config.toml` to remove it from the index while retaining your local file, then commit that change. This does not remove it from past commits.
 
@@ -85,7 +85,7 @@ All operational options, including dry-run and verbose logging, live in TOML. Th
 
 TOML strings are quoted, booleans are `true`/`false`, integers are unquoted, and recipient lists use `["a@example.com", "b@example.com"]`. TOML has no null: the retention settings use `""` for unset. Use `7`, not `"7"`, for a retention count. Unknown tables/keys, wrong types and invalid numeric ranges are rejected before maintenance or notifications. Omitted settings take the defaults below; notably, omitting `dry_run.enabled` selects **dry-run**.
 
-Relative `mqtt.cafile` and configured `sendmail.path` values are resolved against the **config file's directory**. Secrets are not passed to PBS commands or dumped to logs. Protect the config and logs because they can contain MQTT credentials or backup metadata. The app does not provide environment-variable substitution or secret-file references.
+Relative `mqtt.cafile` and configured `sendmail.path` values are resolved against the **config file's directory**. Secrets are not passed to PBS commands or dumped to logs. Protect the config and logs because they can contain MQTT credentials or backup metadata. The app does not provide environment-variable substitution or secret-file references. Live preview reuses broker credentials via worker stdin; credentials are never included in its command arguments or sensor payloads.
 
 ### Steps, jobs and pruning
 
@@ -228,6 +228,48 @@ command -v sendmail
 
 Configure Postfix for your environment before relying on notifications. `command -v sendmail` should normally resolve to a sendmail-compatible binary after installation.
 
+## Live preview in Home Assistant
+
+The live preview uses the design in the supplied MQTT template with PBS-specific counters. It is independent of final MQTT/email notifications: keep your existing completion topic and automation. Live packets go to `job-live/DEVICE_ID/state` and retained completed results to `job-live/DEVICE_ID/last_result`; they never go to `mqtt.topic`.
+
+1. Configure the existing `[mqtt]` broker/port/credentials/TLS settings. No second broker configuration or extra Python dependency is needed.
+2. In the existing `[live]` table set `enabled = true`. Leave `discovery = true` for Home Assistant MQTT discovery. This can be used with `mqtt.enabled = false` if you want live reporting without final MQTT events.
+3. Keep `live.manufacturer = "PBS maintenance"`, or change both this value and the manufacturer at the top of **[live-preview-card.yaml](live-preview-card.yaml)** to the same text.
+4. Add a **Manual** card to a Home Assistant dashboard and paste the complete YAML from that file. It uses the standard Markdown card; no custom frontend card is required. Broker ACLs must allow `homeassistant/sensor/.../config` and the derived `job-live/...` topics. Discovery uses the standard `homeassistant` prefix.
+5. Run a configured job with `[dry_run] enabled = false` only when ready for actual maintenance. Live reporting is deliberately inactive in dry-run, even with `live.enabled = true`, so a rehearsal cannot overwrite live results. The existing dry-run MQTT/email opt-ins continue to work separately.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `live.enabled` | `false` | Enable live reporting for real runs independently of final notifications. |
+| `live.discovery` | `true` | Publish retained Home Assistant sensor discovery at startup and every five minutes; leave on for automatic card/device detection. |
+| `live.name` | `"PBS datastore maintenance"` | Nonempty single-line display/device name. |
+| `live.manufacturer` | `"PBS maintenance"` | Nonempty single-line device manufacturer, matched by the dashboard. |
+| `live.device_id` | `""` | Empty generates `pbs_<hash>` from hostname and resolved config path. Or supply 1–80 lowercase letters/digits/underscores for a pinned identity. Use one simultaneous writer per ID; moving config/renaming host changes generated identity. |
+| `live.refresh_seconds` | `5` | Integer 1–3600: heartbeat delay after each live publish attempt. Job boundaries can wake it sooner. Byte rates require at least this much sampling time and use actual elapsed time, including publication delays. |
+| `live.publish_timeout_sec` | `5` | Integer 1–30: hard deadline per isolated live MQTT publish batch. A shutdown can allow an in-flight batch plus a terminal batch, at most twice this timeout plus one second. This does not change final notification timeouts. |
+
+The dashboard shows two distinct levels:
+
+- **Enabled jobs:** successful jobs / enabled jobs, and the active job ordinal. With all four enabled, it can show current job **3/4 (prune)** with **2/4 completed**. Disabled jobs are marked disabled and excluded from totals. A failed job is marked failure; later selected jobs are marked skipped.
+- **Within the active job:** PBS's reported group/snapshot counters, current archive/snapshot, scoped percent, or GC phase and counters. Unknown totals remain `?`; they are never guessed from elapsed time or the number of log lines.
+
+| Job | Available output interpretation | Byte/speed interpretation |
+| --- | --- | --- |
+| Sync | PBS's current group/namespace progress and snapshots within a group; current snapshot/archive when printed. | Add per-archive reported download/upload bytes; keep the PBS archive speed separately. Unrecognized push/concurrent/version-specific formats remain unknown and visible as latest output. |
+| Verify | PBS group/snapshot progress and current verification item. Counts include enumerated snapshots, including those skipped by PBS's configured policy. | Keep reported archive read bytes separate from decoded/logical bytes; speed uses read bytes. It is not network transfer. |
+| Prune | Current group/snapshot and observed keep/remove/protected decisions. No up-front total is present in the researched output. | No supported byte throughput. A remove decision is logged before removal and does not prove deletion succeeded. |
+| GC | Phase 1 mark progress by index files, then phase 2 sweep progress. Sweep percent follows the chunk-prefix scan, not a known total number of chunks or bytes. The phase percent resets between phases. | Removed bytes are an end summary; no live MB/s is derived from it. |
+
+**Preview interval rate** is the change in *reported* bytes divided by the actual interval between samples. **PBS archive average** is the speed printed by PBS for its latest finished archive. The card converts byte rates to decimal **MB/s** (1 MB = 1,000,000 bytes); PBS's MiB values are converted using 1 MiB = 1,048,576 bytes. Values are approximate because human-readable output is rounded.
+
+PBS may print its byte summary only when a large archive finishes. During that archive, a heartbeat still refreshes runtime/status but cannot provide continuous bandwidth from missing counters. Before the first summary the rate is unknown; later quiet intervals show zero *reported* bytes, followed by a possible summary burst. This is not instantaneous network/disk telemetry. Progress percentages can restart with a new enumeration scope/namespace and are not byte-weighted overall completion. See [PBS_OUTPUT_REFERENCE.md](PBS_OUTPUT_REFERENCE.md) for researched sources and parser scope.
+
+Live delivery runs in a background thread with a separate, bounded worker process that reuses the existing MQTT publisher and TLS/authentication settings. Pipe readers only update locked in-memory counters; they never wait for MQTT. Live failure logs a warning and leaves the PBS result, step order and final-notification behavior unchanged. A missing active MQTT dependency or invalid broker configuration is still rejected during preflight. Final MQTT/email delivery failures retain their existing exit-code behavior.
+
+Live state is non-retained. Discovery and `last_result` are retained. Current sensors expire after a grace period covering refresh and publish delays; the card uses run IDs to distinguish a lost newer heartbeat from an older completed result. After a Home Assistant/broker restart, discovery can be republished within five minutes during a running job; the retained result stays available. Changing identity/manufacturer or disabling discovery does not delete old retained discovery records: remove obsolete entities/retained configs through your broker/Home Assistant tools when appropriate. No overlap lock is added.
+
+Each live payload contains the template's `status`, `success`, `exit_code`, `completed`, `total`, `run_id`, heartbeat/runtime and identity fields, plus `jobs`, `current_step`, `current_step_index` and `current_progress`. Per-job progress and statuses stay in `jobs` for inspection after completion. A final notification failure can produce live `failure` with all jobs marked success; inspect its error and logs. Unexpected termination or loss of power may leave no final result. [examples/live-preview-payload-example.json](examples/live-preview-payload-example.json) is an illustrative packet, not config or a live report.
+
 ## Maintenance commands and safety
 
 Enabled steps always run in this order. Each CLI process must exit successfully before the next step starts.
@@ -272,17 +314,21 @@ The original `pbs-datastore-sync-verify,prune-gc.py` remains the command-line en
 | `pbs_maintenance/maintenance.py` | Sync, verify, prune and garbage collection; shared command execution, dry-run, outcome data, and notification coordination. |
 | `pbs_maintenance/logging_config.py` | Console output, private full/error log files, and error classification. |
 | `pbs_maintenance/mqtt.py` | MQTT connection, authentication, TLS and acknowledged publication. |
+| `pbs_maintenance/progress.py` | Read-only PBS output parsing, scoped counters and reported-byte sampling. |
+| `pbs_maintenance/live.py` | Live run state, Home Assistant discovery, heartbeat/result publishing and bounded background delivery. |
 | `pbs_maintenance/mail.py` | Build outcome email, locate local sendmail/Postfix, and deliver with `sendmail -t`. |
 
 A small `pbs_maintenance/__init__.py` holds the version and project-directory location. Default config and logs remain in the project root beside the launcher, not inside the package.
 
-The four PBS operations share one module because their command planner plus the manual-prune helper total about 30 lines. Splitting them into four files would mostly separate tiny command builders that depend on the same executor and stop-on-failure workflow. Email/sendmail and MQTT have distinct protocols and dependencies, so each has its own module. No separate utility, model, per-step, or notification-dispatch modules are needed.
-
 ## Project and verification files
 
-`config-example.toml` is the complete commented example; `config.toml` holds the local configuration. `.gitignore` excludes local config files while allowing the example. `requirements.txt` defines installation dependencies. `commented_code_map.md` explains functions/commands; `VERSIONING.md` records releases; `VERIFICATION.md` records tests and their limits. `RELEASE_MANIFEST.json` records original/prior-file preservation and release hashes. The ZIP excludes generated logs, bytecode, environments and temporary files.
+`config-example.toml` is the complete commented example; `config.toml` holds the local configuration. `.gitignore` excludes local config files while allowing the example. `requirements.txt` defines installation dependencies. `commented_code_map.md` explains functions/commands; `VERSIONING.md` records releases; `VERIFICATION.md` records tests and their limits. `RELEASE_MANIFEST.json` records every supplied archive file, its preservation status, and release sizes/hashes. Its own hash is excluded to avoid recursion; the ZIP checksum covers the entire archive. The ZIP excludes generated logs, bytecode, environments and temporary files.
 
 Implementation references: [Python TOML parsing](https://docs.python.org/3/library/tomllib.html), [Python `EmailMessage`](https://docs.python.org/3/library/email.message.html), [Python subprocesses](https://docs.python.org/3/library/subprocess.html), and [Python file logging](https://docs.python.org/3/library/logging.handlers.html).
+
+## Internal MQTT worker
+
+The app launches `python3 -B -m pbs_maintenance.mqtt --publish-batch` automatically when live reporting is enabled. This internal command reads a JSON batch from stdin and reuses the MQTT publisher; it never invokes PBS or loads a config file. Do not use it to start maintenance. Its `-h`/`--help` explains `--publish-batch`, and `--version` reports the same release version. The isolated process lets the parent enforce `live.publish_timeout_sec` even when broker connection/acknowledgment stalls.
 
 ## License
 
