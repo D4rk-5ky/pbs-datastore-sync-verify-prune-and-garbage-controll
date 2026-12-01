@@ -1,32 +1,25 @@
-# Verification — 0.0.9
+# Verification — 0.0.10
 
-## Scope and provenance
+Built on 2026-12-01 from Next commit `29a69e4b19dd7bd00b3df6b815631210f1fd5581` plus the local build-support changes. History is unchanged and no GitHub publication was performed. Previous 0.0.9 verification/manifests are preserved in provenance/.
 
-The immediate baseline is the verified 0.0.8 release ZIP from this chat. The original supplied 0.0.7 source ZIP is also used as a path-preservation baseline. All 21 immediate-baseline paths and all 19 original source paths are retained. The input MQTT archive was read in full as a design/reference input; its app-specific integration prose was not treated as user authorization to replace this app's configuration or final-event behavior.
+## Build
 
-Official PBS source and current PBS/Home Assistant documentation were researched online; links and format limitations are in PBS_OUTPUT_REFERENCE.md. The implementation observes existing command output rather than changing PBS command arguments, introducing extra task launches or guessing job completion from text. Existing command order, failure-stop semantics, retention safeguards, logging and final notification rules are retained. The existing MQTT publisher now supports optional live batches on one connection; ordinary final-event calls remain single publications.
+- Project-local `.venv`: Python 3.14.4, PyInstaller 6.22.3, Paho MQTT 2.1.0. Top-level pins are in dependencies.txt; the delivered BUILD_INFO.json records resolved versions.
+- `./build-pyinstaller.sh --offline` successfully produces one console executable, `dist/pbs-maintenance`, and its README. Default mode creates/reuses the same venv and installs dependencies.txt.
+- Version is 0.0.10. The executable contains Python/application modules/Paho but no site config, sample telemetry, logs, Git history or private audit backup. Application code filenames in the embedded archive are relative paths, not the developer home directory.
+- Build host: Linux x86_64, Ubuntu glibc 2.43. This binary is verified on that host only. Docker socket access was denied by host permissions, so no Debian/PBS-targeted build was performed. Build on the oldest supported Debian/PBS target before distributing a compatible binary for that target.
 
-## Checks before packaging
+## Functional verification
 
-- **54/54 offline unit/integration tests pass**, including all 33 inherited tests and 21 new tests. No external maintenance, mail delivery or broker publishing is performed.
-- Python **3.14.4**: all **11 Python files compile** in memory without bytecode and parse with Python 3.9 grammar. This is not a full Python 3.9–3.13 runtime matrix.
-- Both TOML files exactly match the complete default schema: **46 settings**. All settings are documented in README.md. Live defaults to disabled; dry-run defaults and notification opt-ins remain safe.
-- Code-map name coverage for all **125 manually defined application/test functions and classes**, with descriptions reviewed against source. Existing and new command/HA block behavior is documented.
-- Launcher `--help`/`--version` remain information-only and report 0.0.9. The internal MQTT worker help/version are also checked without reading stdin or sending.
-- The supplied disclaimer block is preserved verbatim. Original license, dependencies and logging/mail modules are preserved.
-- Source-derived parser fixtures exercise decimal/binary units, timestamp/bracketed-prefix normalization, scoped group/snapshot variants, sparse archive summaries, separate verify read/logical bytes, no aggregate double counting, interval/short-window sampling, prune decisions and GC phases/prefix-scan counters. Unknown formats stay unknown and available as latest output.
-- Reporting tests cover enabled-job totals and active ordinal, disabled/failed/skipped jobs, immutable snapshots, concurrent readers, background terminal publication, retention/discovery, preflight, dry-run isolation, interruption, observer failure, original final-failure events and independent delivery outcomes.
-- Worker tests mock the MQTT client/process contracts: one connection per batch, QoS/retention/TLS/CA forwarding, stdin-only credentials and a hard timeout. A harmless local child verifies real stdout/stderr observer capture.
-- `live-preview-card.yaml` parses as YAML. Its Jinja renders with strict undefined-variable checking and Home Assistant helper stubs for running, empty-progress, completed-result and lost-newer-heartbeat states. The job table and separate interval/PBS rate labels are inspected in the rendered text. This does not validate the actual Home Assistant frontend/integration.
+- All 54 inherited offline tests passed after the frozen-runtime adaptations.
+- Four added unit tests verify persistent frozen paths, library-path restoration without mutation, self-spawned worker arguments/environment, and sendmail child environment.
+- Five compiled-executable tests run the binary from a fresh directory with spaces and without Python on PATH. They check help/version, config override and validation, symlinks/default config/logs, source-independent worker parsing, fake PBS/sendmail execution, command order and stop-on-failure.
+- The compiled live-report test uses a loopback-only MQTT protocol fixture with real Paho and the real frozen worker. It receives live state and retained successful terminal status while fake PBS commands run. No production broker or backup system is contacted.
+- Ordinary discovery skips the loopback test unless `PBS_TEST_LOCAL_MQTT=1` is set. Run that opt-in only where local sockets are permitted. `PBS_TEST_EXECUTABLE=/absolute/path/pbs-maintenance` selects an extracted binary for verification.
+- PyInstaller warnings describe optional/platform modules (Windows/macOS modules, optional proxy/SRV/type-support packages, and analysis aliases). Required TOML parsing, MQTT publishing and maintenance/mail subprocess paths passed actual standalone checks.
 
-## Archive verification
+## Limits
 
-RELEASE_MANIFEST.json records current file sizes/SHA-256 and comparisons with both baseline archives. The old manifests are retained in provenance/. Its own digest is excluded to avoid recursion and is covered by the ZIP checksum. The external version-specific verification report records final ZIP CRC/unique-safe-path/exact-membership/hash checks, baseline-path preservation, cache-free contents, fresh extraction, compilation, help/version and all 54 tests from that extraction.
+No real PBS backup/sync/verification/pruning/garbage collection or real mail delivery was run. MQTT authentication/TLS, Home Assistant integration, older glibc/Python/CPU targets, production scheduling and long-running failures are not certified by these tests. The standalone app still requires the PBS manager and optional sendmail on the host. This build does not rewrite the privacy findings retained in the original repository history or sanitize the existing historical sample file.
 
-## Limits / target-system checks
-
-No live PBS host/datastore was available. Exact installed PBS command support, task completion, namespace/push/concurrent-worker formatting and output latency remain unverified. Some versions/formats will show unknown progress; original output remains logged. The researched byte output is archive-summary data, not continuous inside-archive telemetry. No live byte speed is available for prune/GC from supported output.
-
-This environment denies socket creation, including loopback; a local broker attempt failed with PermissionError before binding. Broker connections/acknowledgments and end-to-end discovery/state delivery were therefore not tested with real sockets. No real Home Assistant, MQTT authentication/TLS endpoint, sendmail/Postfix delivery, Paho version matrix or Python runtime matrix was exercised. Tests use mocks, source-derived synthetic output and harmless child executables.
-
-Power loss, forced termination, disk-full behavior, very large output, multi-process scheduling/overlap and prolonged publisher failure were not stress-tested. Live transport is optional/best-effort; hard termination can leave an unknown outcome. A live warning never changes the existing PBS/final-notification exit result. No overlap lock, rollback or independent PBS task polling was added.
+The downloadable executable ZIP contains the binary, installation README with disclaimers, complete blank-target config example, VERSION, BUILD_INFO.json, and SHA256SUMS. It deliberately contains no source history, local venv, build cache, runtime files, personal sample telemetry or private audit data. It is an executable distribution; the full editable Next source and venv remain in the local repository.

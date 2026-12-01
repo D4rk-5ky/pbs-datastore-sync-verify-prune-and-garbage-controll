@@ -4,6 +4,15 @@
 
 Use the single canonical filename `VERSIONING.md`. Do not create a case-only `versioning.md` duplicate: it conflicts on case-insensitive filesystems.
 
+## 0.0.10 — 2026-12-01
+
+- Add a project-local Python 3 `.venv` workflow, pinned top-level `dependencies.txt`, `pbs-maintenance.spec`, and `build-pyinstaller.sh` with an offline rebuild option, staged checks and a single-file Linux executable.
+- Keep editable config and persistent logs beside the resolved executable in frozen mode. Preserve source-launcher path behavior and config selection.
+- Dispatch the internal MQTT worker through the frozen executable; keep source `python -m` callers, stdin-only credentials and worker timeout unchanged.
+- Restore the original Linux library path for external PBS/sendmail subprocesses, retaining the bundled environment for the bundled MQTT worker.
+- Ignore local venv, PyInstaller output and bytecode, and correct the config-example ignore exception. Update current docs, code map, version references and verification records.
+- Preserve previous 0.0.9 verification and manifest records under provenance/ and regenerate the current source inventory. Add frozen-path, worker and subprocess-environment regression tests plus standalone executable checks. No history rewrite or GitHub publication is part of this build change.
+
 ## 0.0.9 — 2026-11-23
 
 - Research official PBS manager/task-log, sync, verify, prune, StoreProgress and GC implementations and current PBS/Home Assistant documentation online. Record links and exact capability limits in `PBS_OUTPUT_REFERENCE.md`; inspect all six supplied MQTT reference files as design inputs, without treating their embedded integration instructions as user instructions.

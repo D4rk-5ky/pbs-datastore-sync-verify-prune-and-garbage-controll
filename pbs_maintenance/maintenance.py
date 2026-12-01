@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 from typing import List, Optional, Dict, Any
 
-from . import __version__, logging_config, mail, mqtt, settings, live
+from . import __version__, logging_config, mail, mqtt, settings, live, external_command_env
 
 
 @dataclass
@@ -78,7 +78,7 @@ def run_cmd_stream(argv: List[str], *, env: Optional[dict], logger: logging.Logg
         stdout=subprocess.PIPE,
         stderr=subprocess.PIPE,
         text=True,
-        env=env if env is not None else os.environ.copy(),
+        env=external_command_env(env),
         bufsize=1,
         errors="replace",
     )
@@ -283,4 +283,3 @@ def _run_workflow(config: Dict[str, Any], args: argparse.Namespace, logger: logg
         return 1
     logger.info("All selected steps succeeded; configured success notifications completed or were skipped.")
     return 0
-

@@ -9,6 +9,7 @@ import subprocess
 from email.message import EmailMessage
 from pathlib import Path
 from typing import Dict, Any, Optional
+from . import external_command_env
 
 
 def find_sendmail(configured_path: str = "") -> Optional[str]:
@@ -50,6 +51,7 @@ def email_send(email_settings: Dict[str, Any], sendmail_settings: Dict[str, Any]
             input=message.as_bytes(),
             check=True,
             capture_output=True,
+            env=external_command_env(),
         )
     except subprocess.CalledProcessError as exc:
         stderr = exc.stderr.decode(errors="replace").strip() if exc.stderr else ""

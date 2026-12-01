@@ -1,0 +1,5 @@
+# Runtime plus reproducible top-level executable-build dependencies.
+# Install into the project venv: .venv/bin/python -m pip install -r dependencies.txt
+pyinstaller==6.22.3
+paho-mqtt==2.1.0
+tomli==2.3.0; python_version < "3.11"

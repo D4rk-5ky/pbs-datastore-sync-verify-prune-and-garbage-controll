@@ -2,7 +2,7 @@ alias: >-
   PBS maintenance - MQTT JSON - Host A PBS datastore sync,
   verify, prune and GC
 description: >-
-  React to PBS maintenance 0.0.9 MQTT JSON. Understands individual or combined
+  React to PBS maintenance 0.0.10 MQTT JSON. Understands individual or combined
   sync, verify, prune and GC runs. Handles dry-run separately. Only a real
   successful run continues to the next machine.
 triggers:

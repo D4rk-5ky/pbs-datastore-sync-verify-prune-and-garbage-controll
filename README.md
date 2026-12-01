@@ -1,6 +1,6 @@
 # PBS datastore maintenance
 
-Version **0.0.9**. Configure PBS sync, verification, pruning and garbage collection in `config.toml`; run the Python script without operational flags. Each run writes local logs. MQTT and local sendmail/Postfix can report outcomes, including explicitly requested dry-run notifications. Real-run success notifications are opt-in and default off; enabled channels still report failures. An optional MQTT/Home Assistant live dashboard reports enabled-job completion and parses available PBS progress while each command runs.
+Version **0.0.10**. Configure PBS sync, verification, pruning and garbage collection in `config.toml`; run the Python script without operational flags. Each run writes local logs. MQTT and local sendmail/Postfix can report outcomes, including explicitly requested dry-run notifications. Real-run success notifications are opt-in and default off; enabled channels still report failures. An optional MQTT/Home Assistant live dashboard reports enabled-job completion and parses available PBS progress while each command runs.
 
 ## ⚠️ Disclaimer / Liability
 
@@ -60,6 +60,44 @@ The first command creates an isolated environment. The second installs Paho for 
 ```
 
 The default config and log folder are located beside the **resolved script file**, regardless of the working directory or a symlink used to launch it. The script directory must be writable to create logs. There is no fallback to another log directory if this fails; maintenance does not start.
+
+## Build and run the standalone Linux executable
+
+Build from this checkout with Python 3.9+ and venv support:
+
+```bash
+python3 -m venv .venv
+.venv/bin/python -m pip install -r dependencies.txt
+./build-pyinstaller.sh --offline
+# Or run ./build-pyinstaller.sh to create/reuse .venv and install dependencies.
+./dist/pbs-maintenance --version
+./dist/pbs-maintenance --help
+```
+
+`dependencies.txt` pins the runtime and top-level PyInstaller build packages. The
+build leaves generated work under `.pyinstaller-build/` and delivers
+`dist/pbs-maintenance` plus `dist/README.md`. `--offline` requires the dependencies
+to be installed already. `PYTHON_BIN` selects the interpreter when creating a new
+venv. Use `./build-pyinstaller.sh --help` for build options.
+
+The executable bundles Python and the Python dependencies. Copy it to a writable
+installation directory, copy `config-example.toml` to `config.toml` beside it,
+restrict the config to mode 600, and fill in the enabled job targets. Keep dry-run
+on while checking the plan. `-c`/`--config` still selects an alternative file;
+logs always remain beside the resolved executable, including through a symlink.
+No config, credentials, sample telemetry, logs or source history are embedded.
+
+Real operations still need the host's `proxmox-backup-manager` and optional local
+sendmail. A Linux executable is specific to its architecture and compatible
+glibc/system libraries: build on the oldest supported PBS/Debian target. A build
+on newer Ubuntu is not a verified binary for older Debian/PBS installations.
+Build verification uses informational commands and offline fixtures, not real
+backup, pruning, garbage collection or email delivery.
+
+`./pbs-maintenance --mqtt-worker --help` documents the internal worker. This
+selector must come first; `--publish-batch` reads its request from stdin and
+never starts maintenance. Source `python3 -m pbs_maintenance.mqtt` callers remain
+supported. Ordinary users should launch the executable without the worker selector.
 
 ## Git configuration files
 

@@ -264,3 +264,42 @@ The modules below are observers. They do not select retention, construct differe
 `live-preview-card.yaml` retains the reference card’s manufacturer/device discovery, status/result role lookup, run-ID freshness checks, summary counts and escaped diagnostic display. Its PBS section renders the selected-job/status table, actual active ordinal, scoped groups/snapshots/GC phase, decision counts, observed bytes, interval rate and separate PBS archive rate. Empty fields stay unknown; a newer expired run is never represented as an older success. It is a dashboard card, not a job-start automation.
 
 `python3 -B -m pbs_maintenance.mqtt --publish-batch` is an internal, isolated MQTT-only stdin worker; the app invokes it automatically. `--help` describes its internal flag and `--version` returns the app version without input or sending. `-B` prevents worker bytecode. Discovery publishes to `homeassistant/sensor/.../config`, current state to non-retained `job-live/ID/state`, and terminal state to retained `job-live/ID/last_result`. These topics are separate from existing final events; no additional PBS commands are introduced.
+
+
+## Standalone executable support (0.0.10)
+
+| File/function/command | Purpose |
+| --- | --- |
+| `pbs_maintenance.SCRIPT_DIR` | Resolve config/log placement from the executable in frozen mode, or the source launcher directory otherwise. |
+| `external_command_env` | Copy the requested environment and restore Linux's pre-PyInstaller library search path for system PBS/sendmail children; never mutate the parent or change source execution. |
+| Launcher `main` worker routing | Dispatch a leading `--mqtt-worker` to the existing MQTT parser before config loading or logging, without launching maintenance. |
+| `publish_live_batch` | Launch the same frozen executable for MQTT batches, or the existing source module command; keep credentials on stdin and enforce the existing timeout. |
+| `batch_worker_main(argv=None)` | Parse explicit worker arguments from the bundled launcher, retaining normal module argv behavior. |
+| `dependencies.txt` | Pin runtime and top-level build packages for the build venv. Runtime-only source installations continue using `requirements.txt`. |
+| `pbs-maintenance.spec` | Bundle the launcher, imported application modules, Python and Paho into one console executable; include no configuration or example data. |
+| `build-pyinstaller.sh` | Create/reuse `.venv`, optionally install dependencies, build into staging, verify version/help/empty worker, then install the executable and README into `dist/`. `--offline` skips installation and `--help` describes the build. |
+
+### Build regression tests
+
+| Class/method | Purpose |
+| --- | --- |
+| `PackagingTests` | Unit checks for frozen runtime adaptations without external effects. |
+| `PackagingTests.test_frozen_install_directory_is_not_bundle_directory` | Check persistent paths use the executable directory rather than the extraction directory. |
+| `PackagingTests.test_system_children_restore_original_library_path_without_mutation` | Check system library restoration and source/environment preservation. |
+| `PackagingTests.test_frozen_worker_uses_self_and_keeps_parent_bundle_environment` | Check self-spawn arguments and retained bundled-worker library environment. |
+| `PackagingTests.test_sendmail_receives_sanitized_environment_in_frozen_mode` | Verify sendmail receives system library search paths. |
+| `ExecutableTests` | Install and exercise the real built executable in temporary directories. |
+| `ExecutableTests.setUp` | Install just the binary into a fresh path with spaces, away from Python source. |
+| `ExecutableTests.run_binary` | Run the installed binary with no discoverable system Python or real PBS. |
+| `ExecutableTests.write_config` | Write complete fictional targets with notifications disabled by default. |
+| `ExecutableTests.test_info_and_worker_do_not_read_config_or_create_logs` | Check help, version, empty/invalid worker requests with an invalid config and no system Python. |
+| `ExecutableTests.test_dry_run_keeps_config_and_logs_beside_resolved_binary` | Run a dry-run through a symlink with no real command tools; verify persistent path placement. |
+| `ExecutableTests.test_config_override_and_invalid_config_never_run_maintenance` | Check relative config override and rejected malformed config without maintenance. |
+| `ExecutableTests.test_fake_system_commands_keep_order_stop_on_failure_and_clean_environment` | Execute harmless fake PBS/mail programs and assert ordering, failure stop and restored library environment. |
+| `ExecutableTests.test_live_worker_publishes_to_loopback_fixture_without_system_python` | Exercise the frozen parent/worker and real Paho against a tiny local QoS1 sink. |
+| `ExecutableTests.test_live_worker_publishes_to_loopback_fixture_without_system_python.exact` | Read a complete bounded packet field for the loopback MQTT fixture. |
+| `ExecutableTests.test_live_worker_publishes_to_loopback_fixture_without_system_python.serve` | Handle local CONNECT/PUBLISH/PING/DISCONNECT and acknowledge QoS1 publications. |
+| `ExecutableTests.test_live_worker_publishes_to_loopback_fixture_without_system_python.accept` | Accept loopback-only worker clients and delegate them to fixture threads. |
+
+
+`provenance/0.0.9-RELEASE_MANIFEST.json` and `provenance/0.0.9-VERIFICATION.md` preserve the prior release records. Current `RELEASE_MANIFEST.json` records actual source paths/hashes and differences from the unchanged Next baseline; the executable package has its own BUILD_INFO.json and SHA256SUMS. These are provenance data, not application entry points.

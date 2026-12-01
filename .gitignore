@@ -1,7 +1,11 @@
 config*
 
-! config-example.toml
+!config-example.toml
 
 logs/
 
 __pycache__/
+*.py[cod]
+.venv/
+.pyinstaller-build/
+dist/

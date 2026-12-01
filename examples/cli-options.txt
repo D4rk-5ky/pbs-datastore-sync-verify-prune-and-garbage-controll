@@ -1,4 +1,4 @@
-PBS maintenance 0.0.9 — command reference
+PBS maintenance 0.0.10 — command reference
 
 All operational options are configured in ../config.toml. Each has an explanatory
 comment there; README.md documents behavior, defaults, examples and dependencies.
@@ -62,3 +62,19 @@ Internal worker (normally invoked by the app):
     Explain the worker's internal flag.
   python3 -B -m pbs_maintenance.mqtt --version
     Print the application version without reading stdin or publishing.
+
+Standalone executable/build:
+  ./build-pyinstaller.sh [--offline]
+    Create/reuse .venv; install dependencies.txt unless offline; build and check
+    dist/pbs-maintenance. Generated build state is under .pyinstaller-build/.
+  ./build-pyinstaller.sh --help
+    Describe build options and PYTHON_BIN for initial venv creation.
+  ./dist/pbs-maintenance --help
+  ./dist/pbs-maintenance --version
+  ./dist/pbs-maintenance -c /path/site.toml
+    Source-compatible config selection; persistent logs beside the executable.
+  ./dist/pbs-maintenance --mqtt-worker --help
+  ./dist/pbs-maintenance --mqtt-worker --publish-batch
+    Internal stdin worker; --mqtt-worker must be the first argument.
+  PBS_TEST_LOCAL_MQTT=1 .venv/bin/python -B -m unittest discover -s tests -p test_executable.py -v
+    Opt into a loopback-only MQTT fixture and fake system commands; no real services.

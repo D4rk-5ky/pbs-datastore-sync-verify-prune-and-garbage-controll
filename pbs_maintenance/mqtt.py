@@ -111,9 +111,12 @@ def publish_live_batch(config: dict, messages: list, timeout_sec: int) -> bool:
     import sys
     from . import SCRIPT_DIR
     request = json.dumps(dict(config=config, messages=messages), allow_nan=False)
+    worker = ([sys.executable, '--mqtt-worker', '--publish-batch']
+              if getattr(sys, 'frozen', False) else
+              [sys.executable, '-B', '-m', 'pbs_maintenance.mqtt', '--publish-batch'])
     try:
         result = subprocess.run(
-            [sys.executable, '-B', '-m', 'pbs_maintenance.mqtt', '--publish-batch'],
+            worker,
             input=request, text=True, encoding='utf-8', stdout=subprocess.DEVNULL,
             stderr=subprocess.DEVNULL, timeout=timeout_sec, cwd=SCRIPT_DIR,
         )
@@ -122,7 +125,7 @@ def publish_live_batch(config: dict, messages: list, timeout_sec: int) -> bool:
         return False
 
 
-def batch_worker_main() -> int:
+def batch_worker_main(argv=None) -> int:
     """Internal isolated live-report worker; no PBS commands or config-file loading."""
     import argparse
     import os
@@ -131,7 +134,7 @@ def batch_worker_main() -> int:
     parser = argparse.ArgumentParser(description='Internal MQTT live-preview publish worker; requests arrive on stdin.')
     parser.add_argument('--version', action='version', version=__version__, help='Print application version and exit.')
     parser.add_argument('--publish-batch', action='store_true', help='Read a JSON batch on stdin and publish it; internal use only.')
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if not args.publish_batch:
         parser.print_help()
         return 2
