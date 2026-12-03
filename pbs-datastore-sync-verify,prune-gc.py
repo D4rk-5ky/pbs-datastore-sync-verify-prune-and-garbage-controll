@@ -8,16 +8,21 @@ import shutil
 import sys
 from pathlib import Path
 
-from pbs_maintenance import SCRIPT_DIR, __version__, logging_config, maintenance, settings
+from pbs_maintenance import SCRIPT_DIR, __version__, logging_config, maintenance, settings, mqtt
 
 
 def main() -> int:
     """Load script-local configuration and logs; operational settings live in TOML."""
+    # Route the private worker before maintenance parsing, config reads or logs.
+    # Source module callers remain supported; a frozen binary cannot run Python -m.
+    if sys.argv[1:2] == ['--mqtt-worker']:
+        return mqtt.batch_worker_main(sys.argv[2:])
     parser = argparse.ArgumentParser(
         description="PBS maintenance configured by TOML; operational settings are not CLI flags.",
         epilog=(
             "Default config: config.toml beside the resolved launcher. "
             "Use -c/--config only to select another TOML file; relative paths resolve from the current working directory."
+            " Internal worker: --mqtt-worker must be the first argument; follow with --help for its options."
         ),
     )
     parser.add_argument(
@@ -51,6 +56,7 @@ def main() -> int:
             logger.debug("Configuration loaded from %s; selected steps: %s", cli.config, config["steps"])
             args = settings.config_to_args(config)
             settings.validate_config(config, args)
+            config["_config_path"] = str(cli.config.expanduser().resolve())
             if not config["dry_run"]["enabled"] and shutil.which("proxmox-backup-manager") is None:
                 raise ValueError("proxmox-backup-manager is not in PATH; real runs require the PBS host.")
         except ValueError as exc:

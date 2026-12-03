@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import argparse
+import re
 from copy import deepcopy
 from pathlib import Path
 from typing import Dict, Any
@@ -32,6 +33,9 @@ DEFAULT_CONFIG = {
     "email": {"enabled": False, "on_success": False, "from_address": "", "to_addresses": [],
               "subject_prefix": "[PBS maintenance]"},
     "sendmail": {"path": ""},
+    "live": {"enabled": False, "discovery": True, "name": "PBS datastore maintenance",
+             "manufacturer": "PBS maintenance", "device_id": "", "refresh_seconds": 5,
+             "publish_timeout_sec": 5},
 }
 
 
@@ -131,20 +135,27 @@ def validate_config(config: Dict[str, Any], args: argparse.Namespace) -> None:
                 raise ValueError('Clear prune.job when selecting prune.mode = "manual".')
         elif not args.prune_job.strip():
             raise ValueError('prune.job is required when prune.mode = "job" and pruning is enabled.')
+    live = config["live"]
+    if not 1 <= live["refresh_seconds"] <= 3600 or not 1 <= live["publish_timeout_sec"] <= 30:
+        raise ValueError("live.refresh_seconds must be 1..3600; live.publish_timeout_sec must be 1..30.")
+    if any(not live[key].strip() or any(c in live[key] for c in "\x00\r\n") for key in ("name", "manufacturer")):
+        raise ValueError("live.name and live.manufacturer must be nonempty single-line labels.")
+    if live["device_id"] and not re.fullmatch(r"[a-z0-9_]{1,80}", live["device_id"]):
+        raise ValueError("live.device_id must contain 1..80 lowercase letters, digits or underscores, or be empty.")
     channels = notification_channels(config)
     mqtt = config["mqtt"]
     if not 1 <= mqtt["port"] <= 65535 or mqtt["timeout_sec"] <= 0:
         raise ValueError("mqtt.port must be 1..65535 and timeout_sec must be positive.")
     if mqtt["max_output_chars"] <= 0:
         raise ValueError("mqtt.max_output_chars must be a positive integer.")
-    if channels["mqtt"]:
+    if channels["mqtt"] or (live["enabled"] and not config["dry_run"]["enabled"]):
         if not mqtt["host"].strip():
             raise ValueError("mqtt.host is required for the selected notification channel.")
         if mqtt["password"] and not mqtt["username"]:
             raise ValueError("mqtt.password requires mqtt.username.")
         if mqtt["cafile"] and not Path(mqtt["cafile"]).is_file():
             raise ValueError("mqtt.cafile does not name an existing certificate file.")
-        if not mqtt["topic"] or any(c in mqtt["topic"] for c in ("+", "#", "\x00")):
+        if channels["mqtt"] and (not mqtt["topic"] or any(c in mqtt["topic"] for c in ("+", "#", "\x00"))):
             raise ValueError("mqtt.topic must be a nonempty publish topic without wildcard/NUL characters.")
         if mqtt_client.mqtt is None:
             raise ValueError("MQTT sending requires paho-mqtt; install requirements.txt first.")

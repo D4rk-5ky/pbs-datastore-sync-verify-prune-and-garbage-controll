@@ -26,6 +26,7 @@ def mqtt_publish(
     retain: bool,
     logger: logging.Logger,
     timeout_sec: int = 15,
+    messages: Optional[list] = None,
 ) -> None:
     if mqtt is None:
         raise RuntimeError("paho-mqtt not installed. Install with: pip install paho-mqtt")
@@ -73,26 +74,28 @@ def mqtt_publish(
 
     client.loop_start()
     try:
-        msg = json.dumps(payload, ensure_ascii=False)
-        logger.info("Publishing MQTT topic=%s retain=%s", topic, retain)
+        batch = messages if messages is not None else [(topic, payload, retain)]
+        for topic, payload, retain in batch:
+            published["ok"] = False
+            msg = json.dumps(payload, ensure_ascii=False)
+            logger.info("Publishing MQTT topic=%s retain=%s", topic, retain)
 
-        info = client.publish(topic, msg, qos=1, retain=retain)
+            info = client.publish(topic, msg, qos=1, retain=retain)
 
-        # Wait for publish (works on most paho versions). Guard with our own timeout via poll.
-        try:
-            info.wait_for_publish(timeout=timeout_sec)  # type: ignore[arg-type]
-        except TypeError:
-            pass
+            # Wait for publish (works on most paho versions). Guard with our own timeout via poll.
+            try:
+                info.wait_for_publish(timeout=timeout_sec)  # type: ignore[arg-type]
+            except TypeError:
+                pass
 
-        import time
+            import time
 
-        deadline = time.time() + timeout_sec
-        while time.time() < deadline and not info.is_published() and not published["ok"]:
-            time.sleep(0.1)
+            deadline = time.time() + timeout_sec
+            while time.time() < deadline and not info.is_published() and not published["ok"]:
+                time.sleep(0.1)
 
-        if not info.is_published() and not published["ok"]:
-            raise TimeoutError(f"MQTT publish not acknowledged within {timeout_sec}s")
-
+            if not info.is_published() and not published["ok"]:
+                raise TimeoutError(f"MQTT publish not acknowledged within {timeout_sec}s")
     finally:
         try:
             client.disconnect()
@@ -101,3 +104,56 @@ def mqtt_publish(
 
     logger.info("MQTT published OK")
 
+
+def publish_live_batch(config: dict, messages: list, timeout_sec: int) -> bool:
+    """Use the existing publisher in a killable worker; credentials travel only on stdin."""
+    import subprocess
+    import sys
+    from . import SCRIPT_DIR
+    request = json.dumps(dict(config=config, messages=messages), allow_nan=False)
+    worker = ([sys.executable, '--mqtt-worker', '--publish-batch']
+              if getattr(sys, 'frozen', False) else
+              [sys.executable, '-B', '-m', 'pbs_maintenance.mqtt', '--publish-batch'])
+    try:
+        result = subprocess.run(
+            worker,
+            input=request, text=True, encoding='utf-8', stdout=subprocess.DEVNULL,
+            stderr=subprocess.DEVNULL, timeout=timeout_sec, cwd=SCRIPT_DIR,
+        )
+        return result.returncode == 0
+    except (OSError, subprocess.TimeoutExpired):
+        return False
+
+
+def batch_worker_main(argv=None) -> int:
+    """Internal isolated live-report worker; no PBS commands or config-file loading."""
+    import argparse
+    import os
+    import sys
+    from . import __version__
+    parser = argparse.ArgumentParser(description='Internal MQTT live-preview publish worker; requests arrive on stdin.')
+    parser.add_argument('--version', action='version', version=__version__, help='Print application version and exit.')
+    parser.add_argument('--publish-batch', action='store_true', help='Read a JSON batch on stdin and publish it; internal use only.')
+    args = parser.parse_args(argv)
+    if not args.publish_batch:
+        parser.print_help()
+        return 2
+    try:
+        request = json.load(sys.stdin)
+        cfg = request['config']
+        messages = request['messages']
+        if messages:
+            topic, payload, retain = messages[0]
+            mqtt_publish(host=cfg['host'], port=cfg['port'], topic=topic, payload=payload,
+                         username=cfg['username'] or None, password=cfg['password'] or None,
+                         tls=cfg['tls'], cafile=cfg['cafile'] or None, insecure=cfg['insecure'],
+                         client_id=f'pbs-live-{os.getpid()}', retain=retain, messages=messages,
+                         logger=logging.getLogger('pbs-live-worker'), timeout_sec=cfg['timeout_sec'])
+        return 0
+    except Exception:
+        # Parent logs only delivery failure; never echo credentials or broker replies.
+        return 1
+
+
+if __name__ == '__main__':
+    raise SystemExit(batch_worker_main())

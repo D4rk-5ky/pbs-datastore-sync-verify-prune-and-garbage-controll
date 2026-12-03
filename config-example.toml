@@ -1,6 +1,6 @@
 # Version-controlled example: copy to config.toml if you do not have a local config.
 # Keep credentials and site-specific values in your ignored config.toml.
-# PBS datastore maintenance — version 0.0.7
+# PBS datastore maintenance — version 0.0.10
 # This is the complete configuration. No operational CLI flags are needed.
 # Run: python3 'pbs-datastore-sync-verify,prune-gc.py'
 # Default location: config.toml beside the script, regardless of working directory.
@@ -145,3 +145,28 @@ subject_prefix = "[PBS maintenance]"
 # A relative configured path is resolved from this TOML file's directory.
 # Typical Postfix installation provides /usr/sbin/sendmail.
 path = ""
+
+[live]
+# Independent MQTT live preview. Default false; never runs in dry-run.
+# Reuses [mqtt] host/port/credentials/TLS/CA settings, independent of mqtt.enabled/on_success.
+# Does not change final notifications or PBS outcomes. Delivery failures are logged warnings.
+enabled = false
+# Retained Home Assistant sensor discovery on homeassistant/sensor/.../config.
+# Default true; state/result topics are derived from device_id below.
+discovery = true
+# Friendly job/device name shown by Home Assistant. Nonempty, single line.
+name = "PBS datastore maintenance"
+# Match this exactly at the top of live-preview-card.yaml. Nonempty, single line.
+manufacturer = "PBS maintenance"
+# Empty: stable ID from hostname + resolved config path. Or pin [a-z0-9_]{1,80}.
+# Moving a config/renaming a host changes generated identity. Use one writer per ID.
+# State: job-live/ID/state (non-retained); result: job-live/ID/last_result (retained).
+device_id = ""
+# Preview sampling/heartbeat delay after a publish batch, 1..3600 seconds; default 5.
+# Job boundaries also trigger updates. Byte rates use actual elapsed sample time.
+# PBS archive summaries can be sparse: this cannot create continuous disk/network telemetry.
+refresh_seconds = 5
+# Hard deadline for each isolated live publish batch, 1..30 seconds; default 5.
+# Limits broker stalls; final shutdown allows two in-flight/terminal batches plus one second.
+# Existing final MQTT notifications keep mqtt.timeout_sec semantics.
+publish_timeout_sec = 5
